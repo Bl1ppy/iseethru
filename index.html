@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RadImpression — Instant Radiology Guideline Bot</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white">RadImpression</h1>
+          <p class="text-[11px] text-slate-400">Built-in Guideline Repository • Instant PACS Impression Bot</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 bg-slate-950/80 p-1 rounded-lg border border-slate-800">
+        <button id="tabChatBtn" class="px-3 py-1.5 text-xs font-medium rounded-md bg-cyan-600 text-white transition">Chat</button>
+        <button id="tabRepoBtn" class="px-3 py-1.5 text-xs font-medium rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition">Repository (<span id="ruleCountBadge">0</span>)</button>
+        <button id="clearChatBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-400 hover:text-rose-300 hover:bg-slate-800 transition" title="Clear conversation">Clear</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-4 flex flex-col gap-4">
+
+    <!-- CHAT VIEW -->
+    <section id="chatView" class="flex-1 flex flex-col gap-3 min-h-[70vh]">
+      <!-- Quick Sample Chips -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+        <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold shrink-0 mr-1">Try:</span>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">6 mm solid pulmonary nodule</button>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">4.5 cm ascending aorta</button>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">bilocular 7.5 cm ovarian cyst, postmenopausal</button>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">1.8 cm pancreatic BD-IPMN</button>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">6 mm gallbladder polyp</button>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">2.2 cm adrenal nodule, 18 HU</button>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">TI-RADS 4 thyroid nodule, 1.6 cm</button>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">Bosniak IIF renal cyst</button>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">Lung-RADS 4A 9 mm solid nodule</button>
+        <button class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-500/60 hover:text-cyan-200 text-slate-300 transition">NI-RADS 2b deep neck abnormality</button>
+      </div>
+
+      <!-- Messages Container -->
+      <div id="chatMessages" class="flex-1 bg-slate-900/50 border border-slate-800 rounded-xl p-4 overflow-y-auto space-y-4 scrollbar-thin max-h-[64vh]">
+        <!-- Welcome message rendered by JS -->
+      </div>
+
+      <!-- Input Bar -->
+      <form id="chatForm" class="bg-slate-900 border border-slate-700/80 rounded-xl p-2 flex items-end gap-2 focus-within:border-cyan-500/70 transition">
+        <textarea id="findingInput" rows="2" placeholder="Paste finding (e.g., '6 mm solid pulmonary nodule', '4.5 cm ascending aorta', 'TI-RADS 4 1.6 cm')..." class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 resize-none focus:outline-none px-2 py-1.5"></textarea>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition shrink-0 flex items-center gap-1.5">
+          <span>Match</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </form>
+      <p class="text-[11px] text-slate-500 text-center">Clinical decision support only — verify encoded thresholds against your institution's adopted guideline versions. BI-RADS and PI-RADS excluded per configuration.</p>
+    </section>
+
+    <!-- REPOSITORY VIEW -->
+    <section id="repoView" class="hidden flex-col gap-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-xl p-4">
+        <div class="flex-1 flex flex-col sm:flex-row gap-2">
+          <input id="repoSearch" type="text" placeholder="Filter rules by organ, guideline, size, or text..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+          <select id="repoCategoryFilter" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+            <option value="ALL">All Systems</option>
+            <option value="Thoracic">Thoracic (Fleischner / Lung-RADS)</option>
+            <option value="Vascular">Vascular (ACC/AHA Aorta)</option>
+            <option value="Abdominal">Abdominal (Kyoto / Bosniak / Adrenal / Liver / LI-RADS)</option>
+            <option value="Pelvic">Pelvic (O-RADS US)</option>
+            <option value="Head & Neck">Head &amp; Neck (TI-RADS / NI-RADS)</option>
+            <option value="Custom">Custom Rules</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="addRuleBtn" class="px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition">+ Add Rule</button>
+          <button id="exportJsonBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">Export JSON</button>
+          <label class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition cursor-pointer">
+            Import JSON
+            <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/50 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-900 text-slate-400 uppercase tracking-wider text-[10px]">
+                <th class="py-3 px-4">System</th>
+                <th class="py-3 px-4">Guideline</th>
+                <th class="py-3 px-4">Criteria</th>
+                <th class="py-3 px-4">Impression Text</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="repoTableBody" class="divide-y divide-slate-800/70 text-slate-300"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Custom Rule Modal -->
+  <div id="ruleModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Add Custom Guideline Rule</h2>
+        <button id="closeModalBtn" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form id="customRuleForm" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">System</label>
+            <select id="crSystem" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+              <option value="Custom">Custom</option>
+              <option value="Thoracic">Thoracic</option>
+              <option value="Vascular">Vascular</option>
+              <option value="Abdominal">Abdominal</option>
+              <option value="Pelvic">Pelvic</option>
+              <option value="Head & Neck">Head &amp; Neck</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Guideline Name &amp; Year</label>
+            <input id="crGuideline" required placeholder="e.g., Institutional Protocol 2025" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Trigger Keywords (comma-separated)</label>
+          <input id="crKeywords" required placeholder="e.g., splenic cyst, spleen lesion" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Impression Recommendation (Copy-Ready)</label>
+          <textarea id="crImpression" required rows="2" placeholder="e.g., Benign-appearing splenic cyst. No follow-up imaging recommended per ACR White Paper." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white"></textarea>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Optional Follow-Up Question</label>
+          <input id="crFollowUp" placeholder="e.g., Any history of primary malignancy or trauma?" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Reference URL (optional)</label>
+          <input id="crUrl" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelModalBtn" class="px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-600 text-white font-semibold hover:bg-cyan-500">Save Rule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 bg-emerald-600 text-white text-xs font-medium px-3.5 py-2 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED GUIDELINE REPOSITORY (Built-in JSON Knowledge Base)
+    //    All thresholds and URLs verified from retrieved guideline sources.
+    // =========================================================================
+    const BUILTIN_RULES = [
+      // --- FLEISCHNER SOCIETY 2017 ---
+      {
+        id: 'fleischner-solid-single-lt6-low',
+        system: 'Thoracic',
+        guideline: 'Fleischner Society (2017)',
+        url: 'https://www.ncbi.nlm.nih.gov/books/NBK553863/table/ch5.Tab1/',
+        criteria: 'Single solid pulmonary nodule <6 mm, low risk',
+        impression: 'No routine follow-up recommended for solitary solid pulmonary nodule <6 mm in a low-risk patient per Fleischner Society (2017) guidelines.',
+        followUp: 'Any high-risk factors (heavy smoking history, upper lobe location, spiculation, or family history of lung cancer)?',
+        quickModifiers: ['High-risk patient', 'Multiple nodules', 'Screening LDCT (Lung-RADS)']
+      },
+      {
+        id: 'fleischner-solid-single-lt6-high',
+        system: 'Thoracic',
+        guideline: 'Fleischner Society (2017)',
+        url: 'https://www.ncbi.nlm.nih.gov/books/NBK553863/table/ch5.Tab1/',
+        criteria: 'Single solid pulmonary nodule <6 mm, high risk',
+        impression: 'Optional follow-up CT chest at 12 months for solitary solid pulmonary nodule <6 mm in a high-risk patient per Fleischner Society (2017) guidelines.',
+        followUp: 'Is the patient <35 years old, immunocompromised, or with known primary malignancy (excluded from Fleischner)?',
+        quickModifiers: ['Low-risk patient', 'Multiple nodules']
+      },
+      {
+        id: 'fleischner-solid-single-6to8-low',
+        system: 'Thoracic',
+        guideline: 'Fleischner Society (2017)',
+        url: 'https://www.ncbi.nlm.nih.gov/books/NBK553863/table/ch5.Tab1/',
+        criteria: 'Single solid pulmonary nodule 6–8 mm, low risk',
+        impression: 'Recommend follow-up CT chest in 6–12 months, then consider CT at 18–24 months per Fleischner Society (2017) guidelines.',
+        followUp: 'Any high-risk factors (heavy smoking history, upper lobe location, or family history of lung cancer)?',
+        quickModifiers: ['High-risk patient', 'Multiple nodules', 'Screening LDCT (Lung-RADS)']
+      },
+      {
+        id: 'fleischner-solid-single-6to8-high',
+        system: 'Thoracic',
+        guideline: 'Fleischner Society (2017)',
+        url: 'https://www.ncbi.nlm.nih.gov/books/NBK553863/table/ch5.Tab1/',
+        criteria: 'Single solid pulmonary nodule 6–8 mm, high risk',
+        impression: 'Recommend follow-up CT chest in 6–12 months, then repeat CT at 18–24 months per Fleischner Society (2017) guidelines.',
+        followUp: 'Is the nodule new or enlarging compared to prior chest imaging?',
+        quickModifiers: ['Low-risk patient', 'Multiple nodules']
+      },
+      {
+        id: 'fleischner-solid-single-gt8',
+        system: 'Thoracic',
+        guideline: 'Fleischner Society (2017)',
+        url: 'https://www.ncbi.nlm.nih.gov/books/NBK553863/table/ch5.Tab1/',
+        criteria: 'Single solid pulmonary nodule >8 mm',
+        impression: 'Consider CT chest at 3 months, PET/CT, or tissue sampling per Fleischner Society (2017) guidelines.',
+        followUp: 'Does the patient have prior imaging for stability comparison or known malignancy?',
+        quickModifiers: ['Multiple nodules', 'Screening LDCT (Lung-RADS)']
+      },
+      {
+        id: 'fleischner-solid-mult-6plus',
+        system: 'Thoracic',
+        guideline: 'Fleischner Society (2017)',
+        url: 'https://www.ncbi.nlm.nih.gov/books/NBK553863/table/ch5.Tab1/',
+        criteria: 'Multiple solid pulmonary nodules ≥6 mm',
+        impression: 'Recommend follow-up CT chest in 3–6 months, then consider CT at 18–24 months (or mandatory at 18–24 months if high-risk) per Fleischner Society (2017) guidelines.',
+        followUp: 'Any known extrathoracic malignancy (if so, Fleischner does not apply)?',
+        quickModifiers: ['High-risk patient', 'Single nodule']
+      },
+      {
+        id: 'fleischner-ggn-6plus',
+        system: 'Thoracic',
+        guideline: 'Fleischner Society (2017)',
+        url: 'https://www.professionalradiology.com/media/user/resources/Fleischner%202017.pdf',
+        criteria: 'Pure ground-glass nodule (GGN) ≥6 mm',
+        impression: 'Recommend follow-up CT chest in 6–12 months to confirm persistence, then CT every 2 years until 5 years per Fleischner Society (2017) guidelines.',
+        followUp: 'Is there any solid component or multiple subsolid nodules?',
+        quickModifiers: ['Part-solid nodule', 'Multiple GGNs']
+      },
+      {
+        id: 'fleischner-partsolid-6plus',
+        system: 'Thoracic',
+        guideline: 'Fleischner Society (2017)',
+        url: 'https://www.professionalradiology.com/media/user/resources/Fleischner%202017.pdf',
+        criteria: 'Part-solid pulmonary nodule ≥6 mm',
+        impression: 'Recommend follow-up CT chest in 3–6 months to confirm persistence; if unchanged with solid component <6 mm, perform annual CT for 5 years per Fleischner Society (2017) guidelines.',
+        followUp: 'Is the solid component ≥6 mm (if so, highly suspicious—consider PET/CT or resection)?',
+        quickModifiers: ['Solid component >=6 mm', 'Pure GGN']
+      },
+
+      // --- LUNG-RADS v2022 ---
+      {
+        id: 'lungrads-2',
+        system: 'Thoracic',
+        guideline: 'ACR Lung-RADS v2022',
+        url: 'https://rad-call.com/guides/lung-rads',
+        criteria: 'Lung-RADS 2 (solid <6 mm baseline, GGN <30 mm, juxtapleural <10 mm)',
+        impression: 'Lung-RADS 2 (benign appearance/behavior). Recommend routine 12-month screening low-dose CT chest per ACR Lung-RADS v2022.',
+        followUp: 'Is this a new nodule on a follow-up screen (new 4 to <6 mm solid upgrades to Lung-RADS 3)?',
+        quickModifiers: ['New nodule', 'Lung-RADS 3']
+      },
+      {
+        id: 'lungrads-3',
+        system: 'Thoracic',
+        guideline: 'ACR Lung-RADS v2022',
+        url: 'https://rad-call.com/guides/lung-rads',
+        criteria: 'Lung-RADS 3 (solid 6 to <8 mm baseline, part-solid ≥6 mm w/ solid <6 mm, GGN ≥30 mm)',
+        impression: 'Lung-RADS 3 (probably benign). Recommend 6-month follow-up low-dose CT chest per ACR Lung-RADS v2022.',
+        followUp: 'Is this a new or growing nodule compared to prior screening CT?',
+        quickModifiers: ['Growing nodule', 'Lung-RADS 4A']
+      },
+      {
+        id: 'lungrads-4a',
+        system: 'Thoracic',
+        guideline: 'ACR Lung-RADS v2022',
+        url: 'https://rad-call.com/guides/lung-rads',
+        criteria: 'Lung-RADS 4A (solid 8 to <15 mm baseline, growing <8 mm, part-solid w/ solid 6 to <8 mm)',
+        impression: 'Lung-RADS 4A (suspicious). Recommend 3-month follow-up low-dose CT chest (PET/CT may be considered if solid component ≥8 mm) per ACR Lung-RADS v2022.',
+        followUp: 'Has the nodule grown >1.5 mm in 12 months or is the solid component ≥8 mm?',
+        quickModifiers: ['Lung-RADS 4B']
+      },
+      {
+        id: 'lungrads-4b',
+        system: 'Thoracic',
+        guideline: 'ACR Lung-RADS v2022',
+        url: 'https://rad-call.com/guides/lung-rads',
+        criteria: 'Lung-RADS 4B (solid ≥15 mm baseline, new/growing ≥8 mm, part-solid w/ solid ≥8 mm)',
+        impression: 'Lung-RADS 4B (very suspicious). Recommend diagnostic chest CT with or without contrast, PET/CT (if solid ≥8 mm), tissue sampling, and/or clinical referral per ACR Lung-RADS v2022.',
+        followUp: 'Any suspected infection/inflammation (consider 1–3 month LDCT as Lung-RADS 0 if infectious)?',
+        quickModifiers: []
+      },
+
+      // --- ACC/AHA 2022 AORTIC DISEASE ---
+      {
+        id: 'accaha-taa-40to49',
+        system: 'Vascular',
+        guideline: '2022 ACC/AHA Aortic Disease',
+        url: 'https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2022/11/01/12/21/2022-guideline-on-aortic-disease-2-gl-ad',
+        criteria: 'Ascending aorta / aortic root 4.0–4.9 cm (sporadic/degenerative)',
+        impression: 'Dilated ascending aorta. Recommend surveillance imaging (TTE, CT, or MRI) in 6–12 months, and if stable, every 6–24 months per 2022 ACC/AHA Aortic Disease guidelines.',
+        followUp: 'Any history of bicuspid aortic valve, heritable thoracic aortic disease (e.g., Marfan/Loeys-Dietz), or rapid growth (≥0.5 cm/yr)?',
+        quickModifiers: ['Bicuspid valve / Marfan', 'Rapid growth']
+      },
+      {
+        id: 'accaha-taa-50to54',
+        system: 'Vascular',
+        guideline: '2022 ACC/AHA Aortic Disease',
+        url: 'https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2022/11/01/12/21/2022-guideline-on-aortic-disease-2-gl-ad',
+        criteria: 'Ascending aorta / aortic root 5.0–5.4 cm',
+        impression: 'Thoracic aortic aneurysm (5.0–5.4 cm). Recommend cardiothoracic surgical evaluation (surgical repair reasonable with experienced surgeon or if dissection risk factors/valve surgery) per 2022 ACC/AHA Aortic Disease guidelines.',
+        followUp: 'Any symptoms, family history of dissection, or short/tall stature warranting area-to-height indexing?',
+        quickModifiers: []
+      },
+      {
+        id: 'accaha-taa-55plus',
+        system: 'Vascular',
+        guideline: '2022 ACC/AHA Aortic Disease',
+        url: 'https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2022/11/01/12/21/2022-guideline-on-aortic-disease-2-gl-ad',
+        criteria: 'Ascending aorta / aortic root ≥5.5 cm',
+        impression: 'Thoracic aortic aneurysm (≥5.5 cm). Recommend prompt cardiothoracic surgery referral for repair per 2022 ACC/AHA Aortic Disease guidelines.',
+        followUp: 'Any acute symptoms or imaging signs of dissection/intramural hematoma?',
+        quickModifiers: []
+      },
+      {
+        id: 'accaha-aaa-30to39',
+        system: 'Vascular',
+        guideline: '2022 ACC/AHA Aortic Disease',
+        url: 'https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2022/11/01/12/21/2022-guideline-on-aortic-disease-2-gl-ad',
+        criteria: 'Abdominal aortic aneurysm (AAA) 3.0–3.9 cm',
+        impression: 'Small abdominal aortic aneurysm (3.0–3.9 cm). Recommend surveillance abdominal ultrasound every 3 years per 2022 ACC/AHA Aortic Disease guidelines.',
+        followUp: 'Any aneurysm-attributable abdominal/back pain?',
+        quickModifiers: []
+      },
+      {
+        id: 'accaha-aaa-40to49',
+        system: 'Vascular',
+        guideline: '2022 ACC/AHA Aortic Disease',
+        url: 'https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2022/11/01/12/21/2022-guideline-on-aortic-disease-2-gl-ad',
+        criteria: 'Abdominal aortic aneurysm (AAA) 4.0–4.9 cm (men) / 4.0–4.4 cm (women)',
+        impression: 'Abdominal aortic aneurysm. Recommend annual surveillance abdominal ultrasound (or every 6 months if female ≥4.5 cm) per 2022 ACC/AHA Aortic Disease guidelines.',
+        followUp: 'Is the patient female with diameter ≥4.5 cm (requires 6-month surveillance)?',
+        quickModifiers: ['Female >=4.5 cm']
+      },
+      {
+        id: 'accaha-aaa-50plus',
+        system: 'Vascular',
+        guideline: '2022 ACC/AHA Aortic Disease',
+        url: 'https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2022/11/01/12/21/2022-guideline-on-aortic-disease-2-gl-ad',
+        criteria: 'Abdominal aortic aneurysm (AAA) ≥5.0 cm (men) / ≥4.5 cm (women) / ≥5.5 cm repair',
+        impression: 'Large abdominal aortic aneurysm. Recommend vascular surgery referral (6-month surveillance if 5.0–5.4 cm in men; repair recommended at ≥5.5 cm in men or ≥5.0 cm in women) per 2022 ACC/AHA Aortic Disease guidelines.',
+        followUp: 'Is the patient symptomatic or female (lower 5.0 cm repair threshold)?',
+        quickModifiers: []
+      },
+
+      // --- SRU 2022 GALLBLADDER POLYPS ---
+      {
+        id: 'sru-gb-elr-lte9',
+        system: 'Abdominal',
+        guideline: 'SRU Consensus (2022)',
+        url: 'https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2024/01/2022-incid-GB-polyp-recs-SRU.pdf',
+        criteria: 'Gallbladder polyp ≤9 mm, pedunculated thin stalk / ball-on-the-wall (extremely low risk)',
+        impression: 'Extremely low-risk gallbladder polyp (≤9 mm, pedunculated/thin stalk). No follow-up ultrasound recommended per 2022 SRU Consensus guidelines.',
+        followUp: 'Is the polyp sessile/thick-stalked (>6 mm requires 12-mo US), adjacent wall thickened ≥4 mm, or does the patient have PSC?',
+        quickModifiers: ['Sessile / thick stalk', 'Adjacent wall thickening >=4 mm']
+      },
+      {
+        id: 'sru-gb-lr-lte6',
+        system: 'Abdominal',
+        guideline: 'SRU Consensus (2022)',
+        url: 'https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2024/01/2022-incid-GB-polyp-recs-SRU.pdf',
+        criteria: 'Gallbladder polyp ≤6 mm, sessile/thick stalk or uncertain morphology (low risk)',
+        impression: 'Low-risk gallbladder polyp (≤6 mm). No follow-up ultrasound recommended per 2022 SRU Consensus guidelines.',
+        followUp: 'Is there adjacent focal gallbladder wall thickening ≥4 mm or history of primary sclerosing cholangitis (PSC)?',
+        quickModifiers: ['Adjacent wall thickening >=4 mm', 'Pedunculated thin stalk']
+      },
+      {
+        id: 'sru-gb-lr-7to9',
+        system: 'Abdominal',
+        guideline: 'SRU Consensus (2022)',
+        url: 'https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2024/01/2022-incid-GB-polyp-recs-SRU.pdf',
+        criteria: 'Gallbladder polyp 7–9 mm, sessile/thick stalk or uncertain morphology (low risk)',
+        impression: 'Low-risk gallbladder polyp (7–9 mm). Recommend follow-up ultrasound at 12 months per 2022 SRU Consensus guidelines.',
+        followUp: 'Is it pedunculated with a thin stalk/ball-on-the-wall (no follow-up ≤9 mm) or is adjacent wall ≥4 mm?',
+        quickModifiers: ['Pedunculated thin stalk', 'Adjacent wall thickening >=4 mm']
+      },
+      {
+        id: 'sru-gb-10to14',
+        system: 'Abdominal',
+        guideline: 'SRU Consensus (2022)',
+        url: 'https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2024/01/2022-incid-GB-polyp-recs-SRU.pdf',
+        criteria: 'Gallbladder polyp 10–14 mm (extremely low or low risk)',
+        impression: 'Gallbladder polyp (10–14 mm). Recommend follow-up ultrasound at 6, 12, and 24 months (and 36 months if sessile/low-risk), or surgical consultation per 2022 SRU Consensus guidelines.',
+        followUp: 'Is there adjacent focal wall thickening ≥4 mm or rapid growth ≥4 mm in 12 months (surgical consultation)?',
+        quickModifiers: ['Adjacent wall thickening >=4 mm']
+      },
+      {
+        id: 'sru-gb-15plus',
+        system: 'Abdominal',
+        guideline: 'SRU Consensus (2022)',
+        url: 'https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2024/01/2022-incid-GB-polyp-recs-SRU.pdf',
+        criteria: 'Gallbladder polyp ≥15 mm (or ≥7 mm with focal wall thickening ≥4 mm)',
+        impression: 'Gallbladder polyp meeting surgical threshold. Recommend surgical consultation per 2022 SRU Consensus guidelines.',
+        followUp: 'Any history of primary sclerosing cholangitis (PSC) or symptoms attributable to the gallbladder?',
+        quickModifiers: []
+      },
+      {
+        id: 'sru-gb-indet-lte6',
+        system: 'Abdominal',
+        guideline: 'SRU Consensus (2022)',
+        url: 'https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2024/01/2022-incid-GB-polyp-recs-SRU.pdf',
+        criteria: 'Gallbladder polyp ≤6 mm with adjacent focal wall thickening ≥4 mm (indeterminate risk)',
+        impression: 'Indeterminate-risk gallbladder polyp (≤6 mm with adjacent focal wall thickening ≥4 mm). Recommend follow-up ultrasound at 6, 12, 24, and 36 months, or surgical consultation per 2022 SRU Consensus guidelines.',
+        followUp: 'Does the polyp measure ≥7 mm (surgical consultation recommended)?',
+        quickModifiers: []
+      },
+
+      // --- KYOTO 2024 PANCREATIC CYSTS / BD-IPMN ---
+      {
+        id: 'kyoto-ipmn-wf',
+        system: 'Abdominal',
+        guideline: 'Kyoto Guidelines (2024)',
+        url: 'https://www.ahpba.org/wp-content/uploads/2025/02/Kyoto-IPMN-Guidelines-2024.pdf',
+        criteria: 'IPMN with worrisome features (MPD dilatation 5–9 mm, mural nodule <5 mm, thickened wall, abrupt duct cutoff)',
+        impression: 'IPMN with worrisome feature(s). Recommend endoscopic ultrasound (EUS ± FNA) for further evaluation per 2024 Kyoto guidelines.',
+        followUp: 'Does the main pancreatic duct measure ≥10 mm or is there an enhancing mural nodule ≥5 mm (high-risk stigmata prompting surgical consultation)?',
+        quickModifiers: ['MPD >=10 mm (High-risk stigmata)', 'No worrisome features']
+      },
+      {
+        id: 'kyoto-ipmn-hrs',
+        system: 'Abdominal',
+        guideline: 'Kyoto Guidelines (2024)',
+        url: 'https://www.ahpba.org/wp-content/uploads/2025/02/Kyoto-IPMN-Guidelines-2024.pdf',
+        criteria: 'IPMN with high-risk stigmata (MPD ≥10 mm, enhancing mural nodule ≥5 mm, obstructive jaundice)',
+        impression: 'IPMN with high-risk stigmata. Recommend surgical consultation for resection per 2024 Kyoto guidelines.',
+        followUp: 'Is the patient a surgical candidate?',
+        quickModifiers: []
+      },
+      {
+        id: 'kyoto-ipmn-lt20',
+        system: 'Abdominal',
+        guideline: 'Kyoto Guidelines (2024)',
+        url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11806152/',
+        criteria: 'Branch-duct IPMN / pancreatic cyst <20 mm without worrisome features',
+        impression: 'Small branch-duct IPMN (<20 mm). Recommend surveillance MRI in 6 months once, then every 18 months if stable (may consider stopping after 5 years of stability) per 2024 Kyoto guidelines.',
+        followUp: 'Any worrisome features (enhancing mural nodule, main duct ≥5 mm, thickened cyst wall, or abrupt duct caliber change)?',
+        quickModifiers: ['Worrisome features present', 'Cyst 20-29 mm']
+      },
+      {
+        id: 'kyoto-ipmn-20to29',
+        system: 'Abdominal',
+        guideline: 'Kyoto Guidelines (2024)',
+        url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11806152/',
+        criteria: 'Branch-duct IPMN / pancreatic cyst 20–29 mm without worrisome features',
+        impression: 'Branch-duct IPMN (20–29 mm). Recommend surveillance MRI every 6 months twice, then every 12 months if stable per 2024 Kyoto guidelines.',
+        followUp: 'Any worrisome features or rapid growth (≥2.5 mm/yr)?',
+        quickModifiers: ['Worrisome features present']
+      },
+      {
+        id: 'kyoto-ipmn-30plus',
+        system: 'Abdominal',
+        guideline: 'Kyoto Guidelines (2024)',
+        url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11806152/',
+        criteria: 'Branch-duct IPMN / pancreatic cyst ≥30 mm',
+        impression: 'Branch-duct IPMN ≥30 mm (worrisome feature by size). Recommend surveillance MRI every 6 months and consider EUS evaluation per 2024 Kyoto guidelines.',
+        followUp: 'Any high-risk stigmata (enhancing mural nodule ≥5 mm, main duct ≥10 mm, or obstructive jaundice)?',
+        quickModifiers: []
+      },
+
+      // --- BOSNIAK 2019 & ACR RENAL ---
+      {
+        id: 'bosniak-1-2',
+        system: 'Abdominal',
+        guideline: 'Bosniak v2019 / ACR',
+        url: 'https://rad-call.com/guides/renal-incidental-mass',
+        criteria: 'Bosniak I or II renal cyst',
+        impression: 'Benign renal cyst (Bosniak I/II). No follow-up imaging recommended per Bosniak v2019 / ACR guidelines.',
+        followUp: 'Any septal thickening (≥3 mm), >3 septa, or enhancing soft tissue?',
+        quickModifiers: ['Bosniak IIF']
+      },
+      {
+        id: 'bosniak-2f',
+        system: 'Abdominal',
+        guideline: 'Bosniak v2019 / ACR',
+        url: 'https://rad-call.com/guides/renal-incidental-mass',
+        criteria: 'Bosniak IIF cystic renal mass',
+        impression: 'Bosniak IIF cystic renal mass. Recommend follow-up CT or MRI (MRI preferred) at 6 months, then annually for 5 years per Bosniak v2019 / ACR guidelines.',
+        followUp: 'Any nodular enhancement or irregular wall thickening (would upgrade to Bosniak III/IV)?',
+        quickModifiers: ['Bosniak III']
+      },
+      {
+        id: 'bosniak-3-4',
+        system: 'Abdominal',
+        guideline: 'Bosniak v2019 / ACR',
+        url: 'https://rad-call.com/guides/renal-incidental-mass',
+        criteria: 'Bosniak III or IV cystic renal mass',
+        impression: 'Indeterminate/suspicious cystic renal mass (Bosniak III/IV). Recommend urology referral for surgical evaluation (or active surveillance per clinical context) per Bosniak v2019 / ACR guidelines.',
+        followUp: 'Is dedicated multiphasic MRI needed to further characterize internal enhancement?',
+        quickModifiers: []
+      },
+      {
+        id: 'acr-renal-aml',
+        system: 'Abdominal',
+        guideline: 'ACR Incidental Renal Mass (2018)',
+        url: 'https://rad-call.com/guides/renal-incidental-mass',
+        criteria: 'Renal angiomyolipoma (AML)',
+        impression: 'Classic fat-containing renal angiomyolipoma. If <4 cm and asymptomatic, no follow-up needed; if ≥4 cm or symptomatic, recommend urology referral for hemorrhage risk per ACR guidelines.',
+        followUp: 'Any history of tuberous sclerosis or lesion size ≥4 cm?',
+        quickModifiers: ['AML >=4 cm']
+      },
+
+      // --- ACR ADRENAL INCIDENTALOMA 2017 ---
+      {
+        id: 'acr-adrenal-lte10hu',
+        system: 'Abdominal',
+        guideline: 'ACR Adrenal White Paper (2017)',
+        url: 'https://rad-call.com/guides/adrenal-incidental-mass',
+        criteria: 'Adrenal nodule ≤10 HU on unenhanced CT (lipid-rich adenoma)',
+        impression: 'Benign lipid-rich adrenal adenoma (≤10 HU). No further imaging recommended per ACR Incidental Findings (2017) guidelines (biochemical evaluation only if clinically indicated).',
+        followUp: 'Any clinical signs of hormone excess (hypertension, Cushingoid features) or size ≥4 cm?',
+        quickModifiers: ['Size >=4 cm']
+      },
+      {
+        id: 'acr-adrenal-indet-1to2',
+        system: 'Abdominal',
+        guideline: 'ACR Adrenal White Paper (2017)',
+        url: 'https://rad-call.com/guides/adrenal-incidental-mass',
+        criteria: 'Indeterminate adrenal nodule (>10 HU), 1–2 cm, no cancer history',
+        impression: 'Indeterminate adrenal nodule (1–2 cm). Recommend 12-month follow-up imaging (or adrenal-protocol CT/MRI) per ACR Incidental Findings (2017) guidelines.',
+        followUp: 'Any known history of extra-adrenal malignancy (would warrant PET/CT or biopsy)?',
+        quickModifiers: ['Known malignancy', 'Size >2 to <4 cm']
+      },
+      {
+        id: 'acr-adrenal-indet-2to4',
+        system: 'Abdominal',
+        guideline: 'ACR Adrenal White Paper (2017)',
+        url: 'https://rad-call.com/guides/adrenal-incidental-mass',
+        criteria: 'Indeterminate adrenal nodule (>10 HU), >2 to <4 cm, no cancer history',
+        impression: 'Indeterminate adrenal mass (>2 to <4 cm). Recommend dedicated adrenal-protocol washout CT (APW ≥60%, RPW ≥40% for adenoma) or chemical-shift MRI per ACR Incidental Findings (2017) guidelines.',
+        followUp: 'Any history of malignancy or prior imaging showing stability ≥1 year?',
+        quickModifiers: ['Known malignancy', 'Stable >=1 year']
+      },
+      {
+        id: 'acr-adrenal-malignancy',
+        system: 'Abdominal',
+        guideline: 'ACR Adrenal White Paper (2017)',
+        url: 'https://rad-call.com/guides/adrenal-incidental-mass',
+        criteria: 'Indeterminate adrenal nodule in a patient with known extra-adrenal malignancy',
+        impression: 'Indeterminate adrenal nodule in a patient with known malignancy. Recommend FDG-PET/CT or biopsy (after biochemically excluding pheochromocytoma) per ACR Incidental Findings (2017) guidelines.',
+        followUp: 'Are there benign diagnostic features (≤10 HU on unenhanced CT or macroscopic fat) or ≥1-year stability?',
+        quickModifiers: []
+      },
+      {
+        id: 'acr-adrenal-4plus',
+        system: 'Abdominal',
+        guideline: 'ACR Adrenal White Paper (2017)',
+        url: 'https://rad-call.com/guides/adrenal-incidental-mass',
+        criteria: 'Adrenal mass ≥4 cm',
+        impression: 'Adrenal mass ≥4 cm. Recommend surgical referral for resection (rule out pheochromocytoma biochemically prior to intervention) per ACR Incidental Findings (2017) guidelines.',
+        followUp: 'Are there benign diagnostic features such as macroscopic fat (myelolipoma)?',
+        quickModifiers: []
+      },
+
+      // --- ACR INCIDENTAL LIVER LESION 2017 ---
+      {
+        id: 'acr-liver-benign',
+        system: 'Abdominal',
+        guideline: 'ACR Liver White Paper (2017)',
+        url: 'https://rad-call.com/guides/liver-lesion-incidental',
+        criteria: 'Simple hepatic cyst, typical hemangioma, or confirmed FNH',
+        impression: 'Benign-appearing hepatic lesion (simple cyst/hemangioma/FNH). No follow-up imaging recommended in a low-risk patient per ACR Incidental Findings (2017) guidelines.',
+        followUp: 'Any history of cirrhosis, chronic liver disease, or known malignancy?',
+        quickModifiers: ['Cirrhosis / HBV (LI-RADS)', 'Known malignancy']
+      },
+      {
+        id: 'acr-liver-indet-lte15',
+        system: 'Abdominal',
+        guideline: 'ACR Liver White Paper (2017)',
+        url: 'https://rad-call.com/guides/liver-lesion-incidental',
+        criteria: 'Indeterminate hepatic lesion ≤1.5 cm, low-risk',
+        impression: 'Small indeterminate hepatic lesion (≤1.5 cm) in a low-risk patient. Recommend contrast-enhanced MRI liver in 6 months (if stable, no further follow-up) per ACR Incidental Findings (2017) guidelines.',
+        followUp: 'Any history of malignancy, cirrhosis, or chronic hepatitis B?',
+        quickModifiers: ['Known malignancy', 'Cirrhosis / HBV (LI-RADS)']
+      },
+      {
+        id: 'acr-liver-indet-gt15',
+        system: 'Abdominal',
+        guideline: 'ACR Liver White Paper (2017)',
+        url: 'https://rad-call.com/guides/liver-lesion-incidental',
+        criteria: 'Indeterminate hepatic lesion >1.5 cm, low-risk',
+        impression: 'Indeterminate hepatic lesion (>1.5 cm). Recommend contrast-enhanced MRI liver (hepatobiliary agent preferred; hepatobiliary surgery referral if >3 cm) per ACR Incidental Findings (2017) guidelines.',
+        followUp: 'Any history of cirrhosis or known primary malignancy?',
+        quickModifiers: ['Cirrhosis / HBV (LI-RADS)']
+      },
+
+      // --- O-RADS US v2022 ---
+      {
+        id: 'orads-2-simple-pre',
+        system: 'Pelvic',
+        guideline: 'ACR O-RADS US v2022',
+        url: 'https://x-ray.ca/wp-content/uploads/2026/02/O-RADS.pdf',
+        criteria: 'O-RADS 2 simple cyst ≤5 cm (premenopausal) or ≤3 cm (postmenopausal)',
+        impression: 'O-RADS 2, almost certainly benign (<1% malignancy risk). No follow-up ultrasound recommended per ACR O-RADS US v2022.',
+        followUp: 'Is the patient postmenopausal with a cyst >3 cm (requires 12-month follow-up US)?',
+        quickModifiers: ['Postmenopausal >3 cm']
+      },
+      {
+        id: 'orads-2-simple-fu12',
+        system: 'Pelvic',
+        guideline: 'ACR O-RADS US v2022',
+        url: 'https://x-ray.ca/wp-content/uploads/2026/02/O-RADS.pdf',
+        criteria: 'O-RADS 2 simple cyst >5 to <10 cm (premenopausal) or >3 to <10 cm (postmenopausal)',
+        impression: 'O-RADS 2, almost certainly benign (<1% malignancy risk). Recommend follow-up pelvic ultrasound in 12 months per ACR O-RADS US v2022.',
+        followUp: 'Any internal echoes, septations, or solid components?',
+        quickModifiers: ['Bilocular / non-simple (>3 to <10 cm)']
+      },
+      {
+        id: 'orads-2-bilocular',
+        system: 'Pelvic',
+        guideline: 'ACR O-RADS US v2022',
+        url: 'https://x-ray.ca/wp-content/uploads/2026/02/O-RADS.pdf',
+        criteria: 'O-RADS 2 bilocular smooth cyst (or unilocular smooth non-simple cyst) >3 to <10 cm',
+        impression: 'O-RADS 2, almost certainly benign (<1% malignancy risk). Recommend follow-up pelvic ultrasound in 6 months per ACR O-RADS US v2022.',
+        followUp: 'Are there ≥3 locules (multilocular upgrades to O-RADS 3), papillary projections, or solid components?',
+        quickModifiers: ['Multilocular (O-RADS 3)', 'Size >=10 cm (O-RADS 3)']
+      },
+      {
+        id: 'orads-2-hemorrhagic',
+        system: 'Pelvic',
+        guideline: 'ACR O-RADS US v2022',
+        url: 'https://rad.bwh.harvard.edu/adnexal-lesions-o-rads-us/',
+        criteria: 'O-RADS 2 typical hemorrhagic cyst (premenopausal ≤5 cm none; >5 to <10 cm 2–3 mo US)',
+        impression: 'O-RADS 2, typical hemorrhagic cyst (<1% malignancy risk). Follow-up pelvic ultrasound in 2–3 months recommended if >5 to <10 cm (no follow-up if ≤5 cm and premenopausal) per ACR O-RADS US v2022.',
+        followUp: 'Is the patient postmenopausal (early <5 yr: 2–3 mo US/specialist/MRI; late ≥5 yr: recategorize)?',
+        quickModifiers: ['Postmenopausal', 'Size >=10 cm (O-RADS 3)']
+      },
+      {
+        id: 'orads-3',
+        system: 'Pelvic',
+        guideline: 'ACR O-RADS US v2022',
+        url: 'https://x-ray.ca/wp-content/uploads/2026/02/O-RADS.pdf',
+        criteria: 'O-RADS 3 (simple/bilocular/classic benign ≥10 cm, or multilocular smooth <10 cm)',
+        impression: 'O-RADS 3, low risk (1%–<10% malignancy). Recommend gynecology management and follow-up ultrasound within 6 months if not excised per ACR O-RADS US v2022.',
+        followUp: 'Any solid component or irregular inner wall/septations (would upgrade to O-RADS 4)?',
+        quickModifiers: ['O-RADS 4']
+      },
+      {
+        id: 'orads-4-5',
+        system: 'Pelvic',
+        guideline: 'ACR O-RADS US v2022',
+        url: 'https://x-ray.ca/wp-content/uploads/2026/02/O-RADS.pdf',
+        criteria: 'O-RADS 4 (intermediate, 10%–<50%) or O-RADS 5 (high risk, ≥50%)',
+        impression: 'O-RADS 4/5 suspicious adnexal lesion. Recommend gynecologic oncology consultation (and US specialist or pelvic MRI with O-RADS MRI scoring for O-RADS 4) per ACR O-RADS US v2022.',
+        followUp: 'Any ascites or peritoneal nodularity (automatically O-RADS 5 unless benign ascites)?',
+        quickModifiers: []
+      },
+
+      // --- ACR TI-RADS 2017 ---
+      {
+        id: 'tirads-1-2',
+        system: 'Head & Neck',
+        guideline: 'ACR TI-RADS (2017)',
+        url: 'https://www.usethyra.com/blog/tirads-thyroid-nodule-score',
+        criteria: 'TR1 (benign) or TR2 (not suspicious)',
+        impression: 'ACR TI-RADS TR1/TR2 thyroid nodule. No FNA or routine ultrasound follow-up recommended per ACR TI-RADS (2017) guidelines.',
+        followUp: 'Any compressive symptoms or clinical concern?',
+        quickModifiers: []
+      },
+      {
+        id: 'tirads-3',
+        system: 'Head & Neck',
+        guideline: 'ACR TI-RADS (2017)',
+        url: 'https://www.usethyra.com/blog/tirads-thyroid-nodule-score',
+        criteria: 'TR3 (mildly suspicious): FNA ≥2.5 cm; follow-up 1.5–2.4 cm; <1.5 cm none',
+        impression: 'ACR TI-RADS TR3 thyroid nodule. Recommend FNA if ≥2.5 cm, ultrasound follow-up (1, 3, 5 yr) if 1.5–2.4 cm, or no routine follow-up if <1.5 cm per ACR TI-RADS (2017) guidelines.',
+        followUp: 'Is there any suspicious cervical lymphadenopathy?',
+        quickModifiers: []
+      },
+      {
+        id: 'tirads-4',
+        system: 'Head & Neck',
+        guideline: 'ACR TI-RADS (2017)',
+        url: 'https://www.usethyra.com/blog/tirads-thyroid-nodule-score',
+        criteria: 'TR4 (moderately suspicious): FNA ≥1.5 cm; follow-up 1.0–1.4 cm; <1.0 cm none',
+        impression: 'ACR TI-RADS TR4 thyroid nodule. Recommend FNA if ≥1.5 cm, ultrasound follow-up (1, 2, 3, 5 yr) if 1.0–1.4 cm, or no routine follow-up if <1.0 cm per ACR TI-RADS (2017) guidelines.',
+        followUp: 'Are there multiple nodules (biopsy up to 2 highest-scoring meeting size criteria)?',
+        quickModifiers: []
+      },
+      {
+        id: 'tirads-5',
+        system: 'Head & Neck',
+        guideline: 'ACR TI-RADS (2017)',
+        url: 'https://www.usethyra.com/blog/tirads-thyroid-nodule-score',
+        criteria: 'TR5 (highly suspicious): FNA ≥1.0 cm; follow-up 0.5–0.9 cm; <0.5 cm none',
+        impression: 'ACR TI-RADS TR5 thyroid nodule. Recommend FNA if ≥1.0 cm, annual ultrasound follow-up for 5 years if 0.5–0.9 cm, or no routine follow-up if <0.5 cm per ACR TI-RADS (2017) guidelines.',
+        followUp: 'Any extrathyroidal extension or abnormal cervical lymph nodes?',
+        quickModifiers: []
+      },
+
+      // --- ACR LI-RADS v2018 ---
+      {
+        id: 'lirads-1-2',
+        system: 'Abdominal',
+        guideline: 'ACR LI-RADS v2018',
+        url: 'https://www.radiology.ie/images/Display_No._18_-_LIRADS_2018_-_A_Pictorial_Update.pdf',
+        criteria: 'LR-1 (definitely benign) or LR-2 (probably benign)',
+        impression: 'LI-RADS LR-1/LR-2 observation. Return to routine 6-month HCC surveillance (or diagnostic CT/MRI in ≤6 months for LR-2) per ACR LI-RADS v2018.',
+        followUp: 'Confirm patient has cirrhosis, chronic HBV, or prior HCC (LI-RADS population).',
+        quickModifiers: []
+      },
+      {
+        id: 'lirads-3',
+        system: 'Abdominal',
+        guideline: 'ACR LI-RADS v2018',
+        url: 'https://www.radiology.ie/images/Display_No._18_-_LIRADS_2018_-_A_Pictorial_Update.pdf',
+        criteria: 'LR-3 (intermediate probability of HCC)',
+        impression: 'LI-RADS LR-3 observation (intermediate probability of HCC). Recommend repeat or alternative diagnostic imaging in 3–6 months per ACR LI-RADS v2018.',
+        followUp: 'Any ancillary features favoring malignancy or threshold growth (≥50% in ≤6 months)?',
+        quickModifiers: ['LR-4']
+      },
+      {
+        id: 'lirads-4',
+        system: 'Abdominal',
+        guideline: 'ACR LI-RADS v2018',
+        url: 'https://www.radiology.ie/images/Display_No._18_-_LIRADS_2018_-_A_Pictorial_Update.pdf',
+        criteria: 'LR-4 (probably HCC)',
+        impression: 'LI-RADS LR-4 observation (probably HCC). Recommend multidisciplinary discussion for tailored workup (biopsy, repeat imaging in ≤3 months, or empiric treatment) per ACR LI-RADS v2018.',
+        followUp: 'Does the lesion meet LR-5 criteria (10–19 mm APHE + washout/threshold growth, or ≥20 mm APHE + ≥1 major feature)?',
+        quickModifiers: ['LR-5']
+      },
+      {
+        id: 'lirads-5',
+        system: 'Abdominal',
+        guideline: 'ACR LI-RADS v2018',
+        url: 'https://www.radiology.ie/images/Display_No._18_-_LIRADS_2018_-_A_Pictorial_Update.pdf',
+        criteria: 'LR-5 (definitely HCC) / LR-M / LR-TIV',
+        impression: 'LI-RADS LR-5 observation (definitely HCC). Recommend multidisciplinary tumor board discussion for staging and treatment (biopsy not required for LR-5; biopsy often needed for LR-M) per ACR LI-RADS v2018.',
+        followUp: 'Any tumor-in-vein (LR-TIV) or extrahepatic metastases?',
+        quickModifiers: []
+      },
+
+      // --- ACR NI-RADS ---
+      {
+        id: 'nirads-1',
+        system: 'Head & Neck',
+        guideline: 'ACR NI-RADS (2018 / v2025)',
+        url: 'https://radathand.com/radiology-calculators/neuroradiology/ni-rads/',
+        criteria: 'NI-RADS 1 (expected post-treatment changes)',
+        impression: 'NI-RADS 1 (no evidence of recurrence; expected post-treatment changes). Recommend routine surveillance imaging (typically 6 months) per ACR NI-RADS guidelines.',
+        followUp: 'Is this the first post-treatment baseline scan or are prior studies available for comparison?',
+        quickModifiers: ['NI-RADS 2a', 'NI-RADS 2b']
+      },
+      {
+        id: 'nirads-2a',
+        system: 'Head & Neck',
+        guideline: 'ACR NI-RADS (2018 / v2025)',
+        url: 'https://radathand.com/radiology-calculators/neuroradiology/ni-rads/',
+        criteria: 'NI-RADS 2a (low suspicion, superficial/mucosal)',
+        impression: 'NI-RADS 2a (low suspicion, superficial/mucosal abnormality). Recommend direct clinical/laryngoscopic inspection per ACR NI-RADS guidelines.',
+        followUp: 'Is there any deep submucosal extension or suspicious cervical lymph node (would upgrade to 2b or 3)?',
+        quickModifiers: ['NI-RADS 2b', 'NI-RADS 3']
+      },
+      {
+        id: 'nirads-2b',
+        system: 'Head & Neck',
+        guideline: 'ACR NI-RADS (2018 / v2025)',
+        url: 'https://radathand.com/radiology-calculators/neuroradiology/ni-rads/',
+        criteria: 'NI-RADS 2b (low suspicion, deep/submucosal or indeterminate node)',
+        impression: 'NI-RADS 2b (low suspicion, deep/submucosal or nodal abnormality). Recommend short-interval follow-up CT/MRI in 3 months or FDG-PET/CT per ACR NI-RADS guidelines.',
+        followUp: 'Any discrete mass or nodal necrosis/extracapsular spread (upgrades to NI-RADS 3)?',
+        quickModifiers: ['NI-RADS 3']
+      },
+      {
+        id: 'nirads-3',
+        system: 'Head & Neck',
+        guideline: 'ACR NI-RADS (2018 / v2025)',
+        url: 'https://radathand.com/radiology-calculators/neuroradiology/ni-rads/',
+        criteria: 'NI-RADS 3 (high suspicion) / NI-RADS 4 (proven recurrence)',
+        impression: 'NI-RADS 3 (high suspicion for recurrence). Recommend tissue biopsy of the concerning primary or nodal site per ACR NI-RADS guidelines.',
+        followUp: 'Is recurrence already pathologically or unequivocally proven (NI-RADS 4)?',
+        quickModifiers: []
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'rad_impression_custom_rules_v1';
+    let customRules = [];
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) customRules = JSON.parse(saved);
+    } catch (e) { customRules = []; }
+
+    let lastContext = null; // Stores last matched domain & parsed attributes for follow-up refinement
+
+    function getAllRules() {
+      return [...customRules, ...BUILTIN_RULES];
+    }
+
+    function saveCustomRules() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customRules));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. INSTANT CLINICAL PARSER & RULE ENGINE (<10ms)
+    // =========================================================================
+    function extractSizeMm(text) {
+      // Match patterns like "4.5 cm", "6 mm", "18mm", "1.6cm"
+      const cmMatch = text.match(/(\d+(?:\.\d+)?)\s*cm\b/i);
+      if (cmMatch) return parseFloat(cmMatch[1]) * 10;
+      const mmMatch = text.match(/(\d+(?:\.\d+)?)\s*mm\b/i);
+      if (mmMatch) return parseFloat(mmMatch[1]);
+      return null;
+    }
+
+    function extractHu(text) {
+      const huMatch = text.match(/(-?\d+(?:\.\d+)?)\s*hu\b/i);
+      return huMatch ? parseFloat(huMatch[1]) : null;
+    }
+
+    function evaluateFinding(rawText) {
+      const t0 = performance.now();
+      let text = rawText.trim();
+      const lower = text.toLowerCase();
+
+      // Only treat as a follow-up modifier if it explicitly matches a known modifier phrase (never carry over to a new organ/finding)
+      const isKnownModifier = /^(high[\s-]?risk|low[\s-]?risk|post[\s-]?menopaus|pre[\s-]?menopaus|multiple|single|screening|ldct|growing|new|cirrhosis|malignancy|bicuspid|marfan|female|male|sessile|pedunculated|thin stalk|thick stalk|adjacent wall|wall thickening|worrisome|bosniak|o-?rads|ni-?rads|lr-\d|lung-?rads|aml|stable|solid component|pure ggn|part-solid)/i.test(lower);
+      if (isKnownModifier && lastContext && !/(gallbladder|polyp|aorta|ascending|thyroid|adrenal|liver|renal|kidney|panc|ipmn|mpd|pulmonary|lung|ovarian|adnexal|hemorrhagic|endometrioma|dermoid|neck)/i.test(lower)) {
+        text = `${lastContext.raw} ${text}`;
+      }
+      const q = text.toLowerCase();
+
+      // 0. Check excluded systems (BI-RADS / PI-RADS)
+      if (/\b(bi-?rads|birads|breast|pi-?rads|pirads|prostate)\b/i.test(q)) {
+        return {
+          excluded: true,
+          ms: Math.max(1, Math.round(performance.now() - t0)),
+          impression: 'BI-RADS and PI-RADS are excluded from this repository per your configuration.',
+          guideline: 'Configuration Scope',
+          url: '',
+          followUp: 'Paste a finding from Thoracic, Vascular, Abdominal, Pelvic, Thyroid, or Neck surveillance guidelines.'
+        };
+      }
+
+      // 1. Check Custom Rules first
+      for (const cr of customRules) {
+        const kws = (cr.keywords || []).map(k => k.trim().toLowerCase()).filter(Boolean);
+        if (kws.some(kw => q.includes(kw))) {
+          lastContext = { raw: text, ruleId: cr.id };
+          return {
+            rule: cr,
+            ms: Math.max(1, Math.round(performance.now() - t0))
+          };
+        }
+      }
+
+      const sizeMm = extractSizeMm(q);
+      const sizeCm = sizeMm !== null ? sizeMm / 10 : null;
+      const hu = extractHu(q);
+      const hasNoCancer = /\b(no\s+(?:known\s+)?(?:cancer|malignancy|hx\s+of\s+cancer|history\s+of\s+cancer)|cancer[\s-]?free|no\s+ca\b)/i.test(q);
+      const isBaseline = /\b(baseline|no\s+prior|first\s+scan)\b/i.test(q);
+      const isHighRisk = !hasNoCancer && /\b(high[\s-]?risk|smoker|smoking|cancer|malignancy|carcinoma|metasta)/i.test(q);
+      const hasKnownMalignancy = !hasNoCancer && /\b(known\s+(?:cancer|malignancy)|cancer\s+hx|history\s+of\s+(?:cancer|malignancy)|carcinoma|metasta)/i.test(q);
+      const isPostmeno = /\b(post[\s-]?menopaus|postmeno)/i.test(q);
+      const isMultiple = /\b(multiple|several|bilateral)\b/i.test(q);
+
+      let matchedId = null;
+
+      // 2. NI-RADS (Neck)
+      if (/\b(ni-?rads|nirads|post-?treatment neck|neck surveillance|laryngoscop)/i.test(q)) {
+        if (/\b(3|4|biopsy|necrosis|extracapsular)\b/i.test(q)) matchedId = 'nirads-3';
+        else if (/\b2b|deep|submucosal\b/i.test(q)) matchedId = 'nirads-2b';
+        else if (/\b2a|mucosal|superficial\b/i.test(q)) matchedId = 'nirads-2a';
+        else matchedId = 'nirads-1';
+      }
+      // 3. TI-RADS (Thyroid)
+      else if (/\b(ti-?rads|tirads|thyroid|\btr\s*[1-5])\b/i.test(q)) {
+        if (/\b(tr\s*5|ti-?rads\s*5)\b/i.test(q)) matchedId = 'tirads-5';
+        else if (/\b(tr\s*4|ti-?rads\s*4)\b/i.test(q)) matchedId = 'tirads-4';
+        else if (/\b(tr\s*3|ti-?rads\s*3)\b/i.test(q)) matchedId = 'tirads-3';
+        else if (/\b(tr\s*[12]|ti-?rads\s*[12])\b/i.test(q)) matchedId = 'tirads-1-2';
+        else matchedId = 'tirads-4'; // sensible default if unspecified
+        // Tailor impression with exact size if provided!
+        const base = BUILTIN_RULES.find(r => r.id === matchedId);
+        if (base && sizeCm !== null) {
+          let tailored = base.impression;
+          if (matchedId === 'tirads-3') {
+            tailored = sizeCm >= 2.5
+              ? `ACR TI-RADS TR3 thyroid nodule (${sizeCm} cm). Recommend FNA biopsy per ACR TI-RADS (2017) guidelines.`
+              : sizeCm >= 1.5
+                ? `ACR TI-RADS TR3 thyroid nodule (${sizeCm} cm). Recommend ultrasound follow-up at 1, 3, and 5 years per ACR TI-RADS (2017) guidelines.`
+                : `ACR TI-RADS TR3 thyroid nodule (${sizeCm} cm). No routine FNA or ultrasound follow-up recommended per ACR TI-RADS (2017) guidelines.`;
+          } else if (matchedId === 'tirads-4') {
+            tailored = sizeCm >= 1.5
+              ? `ACR TI-RADS TR4 thyroid nodule (${sizeCm} cm). Recommend FNA biopsy per ACR TI-RADS (2017) guidelines.`
+              : sizeCm >= 1.0
+                ? `ACR TI-RADS TR4 thyroid nodule (${sizeCm} cm). Recommend ultrasound follow-up at 1, 2, 3, and 5 years per ACR TI-RADS (2017) guidelines.`
+                : `ACR TI-RADS TR4 thyroid nodule (${sizeCm} cm). No routine FNA or ultrasound follow-up recommended per ACR TI-RADS (2017) guidelines.`;
+          } else if (matchedId === 'tirads-5') {
+            tailored = sizeCm >= 1.0
+              ? `ACR TI-RADS TR5 thyroid nodule (${sizeCm} cm). Recommend FNA biopsy per ACR TI-RADS (2017) guidelines.`
+              : sizeCm >= 0.5
+                ? `ACR TI-RADS TR5 thyroid nodule (${sizeCm} cm). Recommend annual ultrasound follow-up for 5 years per ACR TI-RADS (2017) guidelines.`
+                : `ACR TI-RADS TR5 thyroid nodule (${sizeCm} cm). No routine FNA or ultrasound follow-up recommended per ACR TI-RADS (2017) guidelines.`;
+          }
+          lastContext = { raw: text, ruleId: matchedId };
+          return { rule: { ...base, impression: tailored }, ms: Math.max(1, Math.round(performance.now() - t0)) };
+        }
+      }
+      // 4. Lung-RADS v2022 (Screening LDCT / Screener / LCS)
+      else if (/\b(lung-?rads|lungrads|screen(?:ing|er)?|ldct|lcs)\b/i.test(q)) {
+        const isNewNodule = /\bnew\b/i.test(q);
+        const isGrowing = /\bgrowing\b/i.test(q);
+        if (/\b4b\b/i.test(q) || ((isNewNodule || isGrowing) && sizeMm !== null && sizeMm >= 8) || (sizeMm !== null && sizeMm >= 15)) {
+          matchedId = 'lungrads-4b';
+        } else if (/\b4a\b/i.test(q) || (isGrowing && sizeMm !== null && sizeMm < 8) || (isNewNodule && sizeMm !== null && sizeMm >= 6) || (sizeMm !== null && sizeMm >= 8)) {
+          matchedId = 'lungrads-4a';
+        } else if (/\b3\b/i.test(q) || (isNewNodule && sizeMm !== null && sizeMm >= 4) || (sizeMm !== null && sizeMm >= 6)) {
+          matchedId = 'lungrads-3';
+        } else {
+          matchedId = 'lungrads-2';
+        }
+      }
+      // 5. Gallbladder Polyp (SRU 2022)
+      else if (/\b(gallbladder|gb\s*polyp|gallbladder\s*polyp|cholecyst|biliary\s*polyp)\b/i.test(q)) {
+        const isThinPedunculated = /\b(pedunculated|thin[\s-]?stalk|ball[\s-]?on[\s-]?the[\s-]?wall)\b/i.test(q) && !/\b(thick|wide)\b/i.test(q);
+        const isWallThick = /\b(wall\s*thicken|indeterminate|>=?\s*4\s*mm\s*wall)\b/i.test(q);
+        if (isWallThick) {
+          matchedId = (sizeMm !== null && sizeMm >= 7) ? 'sru-gb-15plus' : 'sru-gb-indet-lte6';
+        } else if (sizeMm !== null && sizeMm >= 15) {
+          matchedId = 'sru-gb-15plus';
+        } else if (sizeMm !== null && sizeMm >= 10) {
+          matchedId = 'sru-gb-10to14';
+        } else if (isThinPedunculated) {
+          matchedId = 'sru-gb-elr-lte9';
+        } else if (sizeMm !== null && sizeMm >= 7) {
+          matchedId = 'sru-gb-lr-7to9';
+        } else {
+          matchedId = 'sru-gb-lr-lte6';
+        }
+      }
+      // 6. Fleischner Society (Incidental Pulmonary Nodule)
+      else if (/\b(pulmonary|lung|ggn|ground[\s-]?glass|part[\s-]?solid|subsolid)\b/i.test(q) || (/\bnodule\b/i.test(q) && !/\b(gallbladder|polyp|thyroid|adrenal|liver|renal|kidney|pancrea|ovarian|adnexal|spleen|splenic)\b/i.test(q))) {
+        if (/\b(part[\s-]?solid)\b/i.test(q)) {
+          matchedId = (sizeMm !== null && sizeMm < 6) ? 'fleischner-solid-single-lt6-low' : 'fleischner-partsolid-6plus';
+        } else if (/\b(ggn|ground[\s-]?glass)\b/i.test(q)) {
+          matchedId = (sizeMm !== null && sizeMm < 6) ? 'fleischner-solid-single-lt6-low' : 'fleischner-ggn-6plus';
+        } else if (isMultiple && (sizeMm === null || sizeMm >= 6)) {
+          matchedId = 'fleischner-solid-mult-6plus';
+        } else if (sizeMm !== null && sizeMm > 8) {
+          matchedId = 'fleischner-solid-single-gt8';
+        } else if (sizeMm !== null && sizeMm >= 6) {
+          matchedId = isHighRisk ? 'fleischner-solid-single-6to8-high' : 'fleischner-solid-single-6to8-low';
+        } else {
+          matchedId = isHighRisk ? 'fleischner-solid-single-lt6-high' : 'fleischner-solid-single-lt6-low';
+        }
+      }
+      // 6. ACC/AHA Aorta (Thoracic & AAA)
+      else if (/\b(aort|ascending|root|aaa|abdominal aortic)\b/i.test(q)) {
+        if (/\b(aaa|abdominal)\b/i.test(q)) {
+          if (sizeCm !== null && sizeCm >= 5.0) matchedId = 'accaha-aaa-50plus';
+          else if (sizeCm !== null && sizeCm >= 4.0) matchedId = 'accaha-aaa-40to49';
+          else matchedId = 'accaha-aaa-30to39';
+        } else {
+          if (sizeCm !== null && sizeCm >= 5.5) matchedId = 'accaha-taa-55plus';
+          else if (sizeCm !== null && sizeCm >= 5.0) matchedId = 'accaha-taa-50to54';
+          else matchedId = 'accaha-taa-40to49';
+        }
+      }
+      // 8. O-RADS (Ovarian / Adnexal)
+      else if (/\b(o-?rads|orads|ovarian|adnexal|bilocular|multilocular|endometrioma|dermoid|hemorrhagic\s*cyst|corpus\s*luteum|paraovarian|hydrosalpinx|premenopausal|postmenopausal)\b/i.test(q)) {
+        if (/\b(o-?rads\s*[45]|papillary|solid component|ascites)\b/i.test(q)) matchedId = 'orads-4-5';
+        else if (/\b(o-?rads\s*3|multilocular)\b/i.test(q) || (sizeCm !== null && sizeCm >= 10)) matchedId = 'orads-3';
+        else if (/\bhemorrhagic\b/i.test(q)) {
+          matchedId = (sizeCm !== null && sizeCm <= 5 && !isPostmeno) ? 'orads-2-simple-pre' : 'orads-2-hemorrhagic';
+        } else if (/\b(bilocular|non-?simple|septat|echoes)\b/i.test(q)) {
+          matchedId = (sizeCm !== null && sizeCm <= 3 && !isPostmeno) ? 'orads-2-simple-pre' : 'orads-2-bilocular';
+        } else {
+          if (sizeCm !== null && (sizeCm > 5 || (isPostmeno && sizeCm > 3))) matchedId = 'orads-2-simple-fu12';
+          else matchedId = 'orads-2-simple-pre';
+        }
+      }
+      // 8. Kyoto 2024 (Pancreatic Cyst / IPMN)
+      else if (/\b(pancrea|panc|ipmn|bd-?ipmn)\b/i.test(q)) {
+        const hasHrs = /\b(high[\s-]?risk\s*stigmata|hrs|jaundice|solid\s*component)\b/i.test(q) || /(?:mpd|duct)[^\d]{0,15}(?:>=?|≥)?\s*1\d\s*mm/i.test(q);
+        const hasWf = !/no\s+worrisome/i.test(q) && /\b(worrisome|duct\s*dilat|dilated\s*(?:main\s*)?(?:panc|pancreatic)?\s*duct|mpd|main\s*(?:panc|pancreatic)?\s*duct|mural\s*nodule|thickened\s*wall|abrupt|atrophy|lymphadenopathy)\b/i.test(q);
+        if (hasHrs) matchedId = 'kyoto-ipmn-hrs';
+        else if (hasWf) matchedId = 'kyoto-ipmn-wf';
+        else if (sizeMm !== null && sizeMm >= 30) matchedId = 'kyoto-ipmn-30plus';
+        else if (sizeMm !== null && sizeMm >= 20) matchedId = 'kyoto-ipmn-20to29';
+        else matchedId = 'kyoto-ipmn-lt20';
+      }
+      // 9. Bosniak / Renal
+      else if (/\b(bosniak|renal|kidney|aml|angiomyolipoma)\b/i.test(q)) {
+        if (/\b(aml|angiomyolipoma)\b/i.test(q)) matchedId = 'acr-renal-aml';
+        else if (/\b(iii|iv|3|4)\b/i.test(q)) matchedId = 'bosniak-3-4';
+        else if (/\b(iif|2f)\b/i.test(q)) matchedId = 'bosniak-2f';
+        else matchedId = 'bosniak-1-2';
+      }
+      // 11. Adrenal Incidentaloma
+      else if (/\b(adrenal|adenoma|myelolipoma)\b/i.test(q)) {
+        if (hu !== null && hu <= 10) matchedId = 'acr-adrenal-lte10hu';
+        else if (sizeCm !== null && sizeCm >= 4.0) matchedId = 'acr-adrenal-4plus';
+        else if (hasKnownMalignancy) matchedId = 'acr-adrenal-malignancy';
+        else if (sizeCm !== null && sizeCm > 2.0) matchedId = 'acr-adrenal-indet-2to4';
+        else matchedId = 'acr-adrenal-indet-1to2';
+      }
+      // 11. LI-RADS & Incidental Liver
+      else if (/\b(li-?rads|lirads|lr-?[1-5mt]|liver|hepatic|hemangioma|fnh|cirrhosis)\b/i.test(q)) {
+        if (/\b(li-?rads|lirads|lr-?[1-5mt]|cirrhosis|hbv|hcc)\b/i.test(q)) {
+          if (/\b(5|m|tiv)\b/i.test(q)) matchedId = 'lirads-5';
+          else if (/\b4\b/i.test(q)) matchedId = 'lirads-4';
+          else if (/\b3\b/i.test(q)) matchedId = 'lirads-3';
+          else matchedId = 'lirads-1-2';
+        } else if (/\b(simple|hemangioma|fnh)\b/i.test(q)) {
+          matchedId = 'acr-liver-benign';
+        } else if (sizeCm !== null && sizeCm > 1.5) {
+          matchedId = 'acr-liver-indet-gt15';
+        } else {
+          matchedId = 'acr-liver-indet-lte15';
+        }
+      }
+
+      const rule = BUILTIN_RULES.find(r => r.id === matchedId);
+      if (rule) {
+        let tailoredRule = { ...rule };
+        if (tailoredRule.id === 'acr-adrenal-indet-2to4' || tailoredRule.id === 'acr-adrenal-indet-1to2') {
+          let qm = [...(tailoredRule.quickModifiers || [])];
+          if (hasNoCancer) qm = qm.filter(x => !/malignancy/i.test(x));
+          if (isBaseline) qm = qm.filter(x => !/stable/i.test(x));
+          tailoredRule.quickModifiers = qm;
+          if (hasNoCancer && isBaseline) {
+            tailoredRule.followUp = 'Are there any clinical signs of hormone excess (e.g., resistant hypertension, Cushingoid features) or unenhanced CT attenuation ≤10 HU?';
+          } else if (hasNoCancer) {
+            tailoredRule.followUp = 'Is prior imaging available showing stability ≥1 year?';
+          } else if (isBaseline) {
+            tailoredRule.followUp = 'Any history of extra-adrenal malignancy?';
+          }
+        }
+        lastContext = { raw: text, ruleId: rule.id };
+        return { rule: tailoredRule, ms: Math.max(1, Math.round(performance.now() - t0)) };
+      }
+
+      return {
+        notFound: true,
+        ms: Math.max(1, Math.round(performance.now() - t0))
+      };
+    }
+
+    // =========================================================================
+    // 4. UI RENDERING & INTERACTIONS
+    // =========================================================================
+    const chatMessages = document.getElementById('chatMessages');
+    const findingInput = document.getElementById('findingInput');
+    const chatForm = document.getElementById('chatForm');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('opacity-0');
+      setTimeout(() => toastEl.classList.add('opacity-0'), 1800);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied Impression to clipboard')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied Impression to clipboard'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function appendWelcome() {
+      chatMessages.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-cyan-300">Ready at PACS speed</span>
+            <span class="mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${getAllRules().length} Rules Loaded</span>
+          </div>
+          <p class="text-slate-400 leading-relaxed">Paste an imaging finding above or click a sample chip. I will output a terse, copy-ready <strong class="text-slate-200">Impression</strong> assuming standard/low-risk first, cite the guideline, and ask at most one short follow-up question for any key omitted modifier.</p><p class="text-slate-500 text-[11px]"><strong>Input tip:</strong> Include <em>organ/system + morphology + size</em> (e.g., <span class="mono text-slate-300">ovarian hemorrhagic cyst 10 cm premenopausal</span>) for the fastest match.</p>
+        </div>
+      `;
+    }
+
+    function appendUserMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-end';
+      div.innerHTML = `<div class="bg-cyan-600/20 border border-cyan-500/40 text-cyan-50 rounded-xl rounded-tr-sm px-3.5 py-2 text-xs max-w-xl">${escapeHtml(text)}</div>`;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function appendBotResponse(res) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-start';
+
+      if (res.notFound) {
+        div.innerHTML = `
+          <div class="bg-slate-900 border border-amber-500/30 rounded-xl rounded-tl-sm p-3.5 text-xs max-w-2xl space-y-2">
+            <div class="text-amber-300 font-medium">No exact guideline match found (${res.ms} ms)</div>
+            <p class="text-slate-400">Include the organ/system and measurement (e.g., <span class="mono text-slate-200">6 mm solid pulmonary nodule</span>, <span class="mono text-slate-200">4.5 cm ascending aorta</span>, <span class="mono text-slate-200">TI-RADS 4 1.6 cm</span>), or add a custom rule in the <strong class="text-slate-200">Repository</strong> tab.</p>
+          </div>
+        `;
+      } else if (res.excluded) {
+        div.innerHTML = `
+          <div class="bg-slate-900 border border-slate-700 rounded-xl rounded-tl-sm p-3.5 text-xs max-w-2xl space-y-1.5">
+            <div class="text-slate-200 font-medium">${escapeHtml(res.impression)}</div>
+            <div class="text-slate-400">${escapeHtml(res.followUp)}</div>
+          </div>
+        `;
+      } else {
+        const r = res.rule;
+        const chipsHtml = (r.quickModifiers || []).map(m =>
+          `<button class="modifier-chip px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-cyan-200 transition">${escapeHtml(m)}</button>`
+        ).join('');
+
+        div.innerHTML = `
+          <div class="bg-slate-900 border border-slate-700/90 rounded-xl rounded-tl-sm p-4 text-xs max-w-2xl w-full space-y-3 shadow-sm">
+            <!-- Impression Box -->
+            <div class="bg-slate-950 border border-cyan-500/30 rounded-lg p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">Copy-Ready Impression</span>
+                <div class="flex items-center gap-2">
+                  <span class="mono text-[10px] text-slate-500">${res.ms} ms</span>
+                  <button class="copy-btn px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-medium transition flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    Copy
+                  </button>
+                </div>
+              </div>
+              <p class="text-sm text-white font-medium leading-snug impression-text">${escapeHtml(r.impression)}</p>
+            </div>
+
+            <!-- Reference -->
+            <div class="flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-400">
+              <span>Reference: <strong class="text-slate-200">${escapeHtml(r.guideline)}</strong> ${r.url ? `— <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Source</a>` : ''}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">${escapeHtml(r.system)}</span>
+            </div>
+
+            <!-- Short Follow-up Question -->
+            ${r.followUp ? `
+              <div class="pt-2 border-t border-slate-800/80 space-y-2">
+                <p class="text-slate-300"><span class="text-amber-300 font-semibold">Check:</span> ${escapeHtml(r.followUp)}</p>
+                ${chipsHtml ? `<div class="flex flex-wrap gap-1.5">${chipsHtml}</div>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        const copyBtn = div.querySelector('.copy-btn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => copyText(r.impression));
+        }
+        div.querySelectorAll('.modifier-chip').forEach(btn => {
+          btn.addEventListener('click', () => submitFinding(btn.textContent));
+        });
+      }
+
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function submitFinding(text) {
+      const cleaned = text.trim();
+      if (!cleaned) return;
+      appendUserMessage(cleaned);
+      const res = evaluateFinding(cleaned);
+      appendBotResponse(res);
+      findingInput.value = '';
+    }
+
+    chatForm.addEventListener('submit', e => {
+      e.preventDefault();
+      submitFinding(findingInput.value);
+    });
+
+    findingInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitFinding(findingInput.value);
+      }
+    });
+
+    document.querySelectorAll('.sample-chip').forEach(chip => {
+      chip.addEventListener('click', () => submitFinding(chip.textContent));
+    });
+
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+      lastContext = null;
+      appendWelcome();
+    });
+
+    // =========================================================================
+    // 5. REPOSITORY VIEW, SEARCH, CUSTOM RULES & JSON EXPORT/IMPORT
+    // =========================================================================
+    const chatView = document.getElementById('chatView');
+    const repoView = document.getElementById('repoView');
+    const tabChatBtn = document.getElementById('tabChatBtn');
+    const tabRepoBtn = document.getElementById('tabRepoBtn');
+    const repoSearch = document.getElementById('repoSearch');
+    const repoCategoryFilter = document.getElementById('repoCategoryFilter');
+    const repoTableBody = document.getElementById('repoTableBody');
+    const ruleCountBadge = document.getElementById('ruleCountBadge');
+
+    function switchTab(tab) {
+      if (tab === 'chat') {
+        chatView.classList.remove('hidden');
+        repoView.classList.add('hidden');
+        repoView.classList.remove('flex');
+        tabChatBtn.className = 'px-3 py-1.5 text-xs font-medium rounded-md bg-cyan-600 text-white transition';
+        tabRepoBtn.className = 'px-3 py-1.5 text-xs font-medium rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition';
+      } else {
+        chatView.classList.add('hidden');
+        repoView.classList.remove('hidden');
+        repoView.classList.add('flex');
+        tabRepoBtn.className = 'px-3 py-1.5 text-xs font-medium rounded-md bg-cyan-600 text-white transition';
+        tabChatBtn.className = 'px-3 py-1.5 text-xs font-medium rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition';
+        renderRepoTable();
+      }
+    }
+
+    tabChatBtn.addEventListener('click', () => switchTab('chat'));
+    tabRepoBtn.addEventListener('click', () => switchTab('repo'));
+
+    function renderRepoTable() {
+      const all = getAllRules();
+      ruleCountBadge.textContent = all.length;
+      const term = repoSearch.value.trim().toLowerCase();
+      const cat = repoCategoryFilter.value;
+
+      const filtered = all.filter(r => {
+        const matchCat = cat === 'ALL' || r.system === cat || (cat === 'Custom' && r.isCustom);
+        const hay = `${r.system} ${r.guideline} ${r.criteria} ${r.impression}`.toLowerCase();
+        return matchCat && (!term || hay.includes(term));
+      });
+
+      repoTableBody.innerHTML = filtered.map(r => `
+        <tr class="hover:bg-slate-900/70">
+          <td class="py-3 px-4 whitespace-nowrap font-medium text-cyan-300">${escapeHtml(r.system)}${r.isCustom ? ' <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Custom</span>' : ''}</td>
+          <td class="py-3 px-4 whitespace-nowrap">${escapeHtml(r.guideline)}</td>
+          <td class="py-3 px-4 text-slate-300">${escapeHtml(r.criteria)}</td>
+          <td class="py-3 px-4 text-slate-200 max-w-md">${escapeHtml(r.impression)}</td>
+          <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+            <button class="repo-copy-btn text-cyan-400 hover:text-cyan-300 font-medium" data-id="${escapeHtml(r.id)}">Copy</button>
+            ${r.isCustom ? `<button class="repo-del-btn text-rose-400 hover:text-rose-300 font-medium" data-id="${escapeHtml(r.id)}">Delete</button>` : ''}
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="py-6 text-center text-slate-500">No matching rules found.</td></tr>`;
+
+      repoTableBody.querySelectorAll('.repo-copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = getAllRules().find(x => x.id === btn.dataset.id);
+          if (item) copyText(item.impression);
+        });
+      });
+      repoTableBody.querySelectorAll('.repo-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          customRules = customRules.filter(x => x.id !== btn.dataset.id);
+          saveCustomRules();
+          renderRepoTable();
+          showToast('Custom rule deleted');
+        });
+      });
+    }
+
+    repoSearch.addEventListener('input', renderRepoTable);
+    repoCategoryFilter.addEventListener('change', renderRepoTable);
+
+    // Modal handling
+    const ruleModal = document.getElementById('ruleModal');
+    document.getElementById('addRuleBtn').addEventListener('click', () => {
+      ruleModal.classList.remove('hidden');
+      ruleModal.classList.add('flex');
+    });
+    function closeModal() {
+      ruleModal.classList.add('hidden');
+      ruleModal.classList.remove('flex');
+    }
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+    document.getElementById('customRuleForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const keywords = document.getElementById('crKeywords').value.split(',').map(s => s.trim()).filter(Boolean);
+      const newRule = {
+        id: 'custom-' + Date.now(),
+        isCustom: true,
+        system: document.getElementById('crSystem').value,
+        guideline: document.getElementById('crGuideline').value.trim(),
+        criteria: keywords.join(', '),
+        keywords,
+        impression: document.getElementById('crImpression').value.trim(),
+        followUp: document.getElementById('crFollowUp').value.trim(),
+        url: document.getElementById('crUrl').value.trim(),
+        quickModifiers: []
+      };
+      customRules.unshift(newRule);
+      saveCustomRules();
+      e.target.reset();
+      closeModal();
+      renderRepoTable();
+      showToast('Custom rule saved');
+    });
+
+    // Export / Import JSON
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(getAllRules(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rad_impression_repository.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported repository JSON');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed)) {
+            const imported = parsed.filter(r => r.impression && (r.keywords || r.criteria)).map(r => ({
+              ...r,
+              id: r.id || ('custom-' + Math.random().toString(36).slice(2, 8)),
+              isCustom: true,
+              keywords: r.keywords || [r.criteria]
+            }));
+            customRules = [...imported, ...customRules];
+            saveCustomRules();
+            renderRepoTable();
+            showToast(`Imported ${imported.length} rules`);
+          }
+        } catch (err) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Init
+    ruleCountBadge.textContent = getAllRules().length;
+    appendWelcome();
+  </script>
+</body>
+</html>
